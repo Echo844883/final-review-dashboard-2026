@@ -298,7 +298,7 @@ function addFifthPhysicsSet(days){
  days[0].physicsRevised15=true;
  return days;
 }
-function syncPhysicsGoal(){goals["大学物理"]=num(data[0]?.physicsGoal)||16;goals["毛概"]=10;goals["概率论"]=18;goals["模电试卷"]=14+num(data[0]?.analogMorningExtra);goals["复变函数"]=20.5+num(data[0]?.complexMorningExtra);totalGoal=Object.keys(goals).reduce((a,subject)=>a+goalStudyHours(subject),0)}
+function syncPhysicsGoal(){goals["大学物理"]=num(data[0]?.physicsGoal)||16;goals["毛概"]=10;goals["概率论"]=18;goals["模电试卷"]=14+num(data[0]?.analogMorningExtra);goals["复变函数"]=num(data[0]?.complexGoal31)||20.5+num(data[0]?.complexMorningExtra);totalGoal=Object.keys(goals).reduce((a,subject)=>a+goalStudyHours(subject),0)}
 function isLecture(t){return t.subject==="模电听课"||t.subject==="概率论"&&/听课|一维、二维、数字特征|统计量、参数、假设|定理/.test(t.name)}
 function studyFactor(t){return isLecture(t)?1.5:1}
 function goalStudyHours(s){return s==="模电听课"?goals[s]/1.5:s==="概率论"?goals[s]-8+8/1.5:goals[s]}
@@ -383,11 +383,34 @@ function examMorning30(days){
  days[0].examMorning30=true;
  return days;
 }
+function complexTwo31(days){
+ if(days[0]?.complexTwo31)return days;
+ const exam=days.find(d=>d.date==="2027-01-04");
+ let credited=0;
+ for(const d of days){
+  d.tasks=d.tasks.filter(t=>{
+   if(t.subject!=="复变函数")return true;
+   if(t.slot==="morning"){credited+=credit(t);return true}
+   credited+=credit(t);
+   if(pendingHours(t)<.000001)return true;
+   if(num(t.done)>0){t.plan=num(t.done);t.completed=false;if(!t.name.includes("已做部分"))t.name+="（已做部分）";return true}
+   return false;
+  });
+ }
+ const target=days.find(d=>d.date==="2027-01-03");
+ if(target&&target.date>=todayShanghai()){
+  target.tasks.push({subject:"复变函数",name:"剩余试卷1（做题与订正）",plan:2,done:0});
+  target.tasks.push({subject:"复变函数",name:"剩余试卷2（做题与订正）",plan:2,done:0});
+  days[0].complexGoal31=+(credited+4+(exam?.tasks.filter(t=>t.subject==="复变函数"&&t.slot==="morning").reduce((n,t)=>n+pendingHours(t),0)||0)).toFixed(6);
+ }else days[0].complexGoal31=credited;
+ days[0].complexTwo31=true;
+ return days;
+}
 recordExtraDec30(finishDec30(recordAnalog29(rebalanceProbability8(probabilityLecture8(finishPhysics29(replanComplex8(recordExtra28(finish28(update28(physics27(shorten(applyStudyUpdate(initial)))))))))))));
 retargetPhysics(initial);addFifthPhysicsSet(initial);
 let data=normalizeAnalogHistory(clone(initial));
 try{const raw=localStorage.getItem(key)||localStorage.getItem("bjut-final-plan-current-v1"),v22=localStorage.getItem("bjut-final-plan-20261231-v22"),v21=localStorage.getItem("bjut-final-plan-20261229-v21"),v20=localStorage.getItem("bjut-final-plan-20261229-v20"),v19=localStorage.getItem("bjut-final-plan-20261229-v19"),v16=localStorage.getItem("bjut-final-plan-20261228-v16"),v15=localStorage.getItem("bjut-final-plan-20261228-v15"),v14=localStorage.getItem("bjut-final-plan-20261228-v14"),v13=localStorage.getItem("bjut-final-plan-20261228-v13"),v12=localStorage.getItem("bjut-final-plan-20261227-v12"),v11=localStorage.getItem("bjut-final-plan-20261226-v11"),v10=localStorage.getItem('bjut-final-plan-20261226-v10'),v9=localStorage.getItem('bjut-final-plan-20261226-v9'),older=previousKeys.map(k=>localStorage.getItem(k)).find(Boolean);if(raw)data=JSON.parse(raw);else if(v22)data=JSON.parse(v22);else if(v21)data=JSON.parse(v21);else if(v20)data=JSON.parse(v20);else if(v19)data=JSON.parse(v19);else if(v16)data=JSON.parse(v16);else if(v15)data=JSON.parse(v15);else if(v14)data=JSON.parse(v14);else if(v13)data=JSON.parse(v13);else if(v12)data=JSON.parse(v12);else if(v11)data=JSON.parse(v11);else if(v10)data=shorten(JSON.parse(v10));else if(v9)data=shorten(applyStudyUpdate(JSON.parse(v9)));else if(older)data=shorten(mergeProgress(JSON.parse(older)));if(!raw&&!v12)physics27(data);if(!raw)update28(data);if(!raw)finish28(data);if(!raw)recordExtra28(data);if(!raw)replanComplex8(data);if(!raw)finishPhysics29(data);if(!raw)probabilityLecture8(data);if(!raw)rebalanceProbability8(data);if(!raw)recordAnalog29(data);if(!raw)finishDec30(data);if(!raw)recordExtraDec30(data);normalizeAnalogHistory(data);retargetPhysics(data);addFifthPhysicsSet(data)}catch(e){}
-toOriginal(data);replan29(data);examMorning30(data);syncPhysicsGoal();
+toOriginal(data);replan29(data);examMorning30(data);complexTwo31(data);syncPhysicsGoal();
 const correctedTask=data.find(d=>d.date==='2026-12-23')?.tasks.find(t=>t.subject==='复变函数'&&t.name==='傅里叶变换听课');
 if(correctedTask)correctedTask.name='复数与复积分';
 function save(){try{localStorage.setItem(key,JSON.stringify(data));$("status").textContent="已自动保存 · 可随时导出备份"}catch(e){$("status").textContent="当前环境无法自动保存，请及时导出备份。"}}
@@ -460,10 +483,10 @@ function rescheduleRemainder(i,j,k){if(k==="")return;const to=Number(k),source=d
 $("jump").innerHTML+=[...data].map((d,i)=>`<option value="${i}">${dateLabel(d.date)}</option>`).join("");
 $("jump").onchange=e=>{if(e.target.value!==""){$("filter").value="all";if(data[+e.target.value].date<todayShanghai())archiveOpen=true;render();$("day-"+e.target.value)?.scrollIntoView({behavior:"smooth"});e.target.value=""}};
 $("filter").onchange=render;
-$("export").onclick=()=>{const b=new Blob([JSON.stringify({version:30,data},null,2)],{type:"application/json"}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download="期末复习进度备份.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+$("export").onclick=()=>{const b=new Blob([JSON.stringify({version:31,data},null,2)],{type:"application/json"}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download="期末复习进度备份.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
 $("import").onclick=()=>$("file").click();
-$("file").onchange=async e=>{try{const v=JSON.parse(await e.target.files[0].text());if(![1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,18,19,20,21,22,23,24,25,26,27,28,29,30].includes(v.version)||!Array.isArray(v.data)||v.data.length!==26||!v.data.every((d,i)=>d.date===initial[i].date&&Array.isArray(d.tasks)&&d.tasks.every(t=>Object.hasOwn(goals,t.subject)&&typeof t.name==="string"&&Number.isFinite(t.plan)&&t.plan>=0&&Number.isFinite(t.done)&&t.done>=0)))throw Error();if(confirm("使用备份覆盖当前计划和进度？")){data=v.version>=11?v.data:shorten(v.version===10?v.data:v.version===9?applyStudyUpdate(v.data):mergeProgress(v.data));if(v.version<12)physics27(data);if(v.version<13)update28(data);if(v.version<14)finish28(data);if(v.version<15)recordExtra28(data);if(v.version<16)replanComplex8(data);if(v.version<18)finishPhysics29(data);if(v.version<19)probabilityLecture8(data);if(v.version<20)rebalanceProbability8(data);if(v.version<21)recordAnalog29(data);if(v.version<22)finishDec30(data);if(v.version<23)recordExtraDec30(data);if(v.version<24)normalizeAnalogHistory(data);retargetPhysics(data);addFifthPhysicsSet(data);toOriginal(data);replan29(data);examMorning30(data);syncPhysicsGoal();save();render()}}catch(e){alert("无法读取该备份，请选择本页面导出的 JSON 文件。")}e.target.value=""};
-$("reset").onclick=()=>{if(confirm("恢复本版优化计划？当前修改将被清除。")){data=examMorning30(replan29(toOriginal(normalizeAnalogHistory(clone(initial)))) );syncPhysicsGoal();save();render()}};
+$("file").onchange=async e=>{try{const v=JSON.parse(await e.target.files[0].text());if(![1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,18,19,20,21,22,23,24,25,26,27,28,29,30,31].includes(v.version)||!Array.isArray(v.data)||v.data.length!==26||!v.data.every((d,i)=>d.date===initial[i].date&&Array.isArray(d.tasks)&&d.tasks.every(t=>Object.hasOwn(goals,t.subject)&&typeof t.name==="string"&&Number.isFinite(t.plan)&&t.plan>=0&&Number.isFinite(t.done)&&t.done>=0)))throw Error();if(confirm("使用备份覆盖当前计划和进度？")){data=v.version>=11?v.data:shorten(v.version===10?v.data:v.version===9?applyStudyUpdate(v.data):mergeProgress(v.data));if(v.version<12)physics27(data);if(v.version<13)update28(data);if(v.version<14)finish28(data);if(v.version<15)recordExtra28(data);if(v.version<16)replanComplex8(data);if(v.version<18)finishPhysics29(data);if(v.version<19)probabilityLecture8(data);if(v.version<20)rebalanceProbability8(data);if(v.version<21)recordAnalog29(data);if(v.version<22)finishDec30(data);if(v.version<23)recordExtraDec30(data);if(v.version<24)normalizeAnalogHistory(data);retargetPhysics(data);addFifthPhysicsSet(data);toOriginal(data);replan29(data);examMorning30(data);complexTwo31(data);syncPhysicsGoal();save();render()}}catch(e){alert("无法读取该备份，请选择本页面导出的 JSON 文件。")}e.target.value=""};
+$("reset").onclick=()=>{if(confirm("恢复本版优化计划？当前修改将被清除。")){data=complexTwo31(examMorning30(replan29(toOriginal(normalizeAnalogHistory(clone(initial)))) ));syncPhysicsGoal();save();render()}};
 save();render();
 function selectDevice(mode){if(!['phone','tablet'].includes(mode))return;document.body.dataset.device=mode;document.getElementById('device-gate').hidden=true;document.getElementById('app-main').hidden=false;try{localStorage.setItem('bjut-review-device-v1',mode)}catch(e){}window.scrollTo(0,0)}
 function showDeviceGate(){document.getElementById('app-main').hidden=true;document.getElementById('device-gate').hidden=false;window.scrollTo(0,0)}
